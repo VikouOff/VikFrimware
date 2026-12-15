@@ -1,0 +1,3 @@
+# Linux: lets your user talk to the calculator over USB without sudo.
+# sudo cp 99-numworks.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules
+SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="a291", MODE="0666"

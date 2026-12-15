@@ -1,0 +1,9 @@
+{
+  "name": "vikfrimware",
+  "version": "26.4.2",
+  "private": true,
+  "type": "module",
+  "description": "Open-source kernel + Vik Glass firmware for the NumWorks N0120",
+  "scripts": { "flash": "node tools/install.mjs" },
+  "dependencies": { "usb": "^2.4.3" }
+}

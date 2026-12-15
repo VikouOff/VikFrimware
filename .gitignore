@@ -1,0 +1,8 @@
+node_modules/
+backups/
+kernel/build/
+# Never commit NumWorks binaries or flash dumps
+*.dump
+bootloader*.bin
+slot-*.bin
+flash*.bin
