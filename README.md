@@ -2,13 +2,12 @@
 
 An **open-source kernel** and the **Vik Glass 26.4.2** firmware for the **NumWorks N0120** calculator.
 
-- Its own kernel (clock, screen, keypad, battery, sleep/wake, flash, USB): all source in [`kernel/`](kernel)
-- Vik Glass interface (Minuit / Givre home screens), runs games and Fiches
+- Its own open-source kernel (clock, screen, keypad, battery, sleep/wake, flash, USB): [`kernel/`](kernel)
+- Clean-room open-source unlocked Stage-0 bootloader (`VIKBOOT1`, DFU 1.1 / DfuSe rescue mode): [`kernel/stage0.c`](kernel/stage0.c), [`bin/stage0.bin`](bin/stage0.bin) ([docs/BOOTLOADER.md](docs/BOOTLOADER.md))
+- Full **Vik Glass 26.4.2** userland source (Minuit / Givre home screens, battery %, USB data link, runs games and Fiches): [`firmware/`](firmware)
 - Slot A (the official firmware) stays on the calculator as a fallback
 
-> ⚠️ **Read first.** This only boots on an N0120 whose bootloader has been **unlocked** (it must accept an
-> unsigned kernel in Slot B). A stock calculator will refuse it and keep booting the official firmware.
-> This repo does not unlock the bootloader and ships no NumWorks binaries. Use at your own risk.
+> ⚠️ **Read first.** `install.sh` flashes Slot B on an N0120 whose bootloader is **unlocked** (either an existing unlocked bootloader or our open-source [`VIKBOOT1`](docs/BOOTLOADER.md) bootloader). A stock locked bootloader will refuse unsigned Slot B kernels and keep booting Slot A. This repository contains only open-source code and ships no proprietary NumWorks bootloaders or dumps. Use at your own risk.
 
 ## Install (3 steps)
 
@@ -60,24 +59,33 @@ Your games, saves and Slot A are never touched by the installer.
 
 ## Build it yourself
 
-You need the [xPack ARM GCC](https://github.com/xpack-dev-tools/arm-none-eabi-gcc-xpack/releases) toolchain
-and an Epsilon source tree (the kernel reuses Epsilon's keyboard/event code for identical behaviour).
+You need the [xPack ARM GCC](https://github.com/xpack-dev-tools/arm-none-eabi-gcc-xpack/releases) toolchain (plus Python 3 with `lz4` and `Pillow` for building the userland).
 
+### Build the kernel & open-source bootloader (`VIKBOOT1`)
 ```sh
 cd kernel
-make GLASS=/path/to/epsilon TOOLCHAIN=/path/to/arm-none-eabi-
+make GLASS=../firmware TOOLCHAIN=/path/to/arm-none-eabi-
 cp build/kernel.bin ../bin/kernel.bin
-cd ../bin && sha256sum kernel.bin userland.bin > SHA256SUMS
+arm-none-eabi-objcopy -O binary -R .bss --gap-fill=0xff build/stage0.elf ../bin/stage0.bin
 ```
 
-The userland image is built from Epsilon (`make PLATFORM=n0120 EMBED_EXTRA_DATA=1 userland.B.allow3rdparty.elf`)
-and packaged with `python3 tools/make_flash_image.py --version 26.4.2 <elf> bin/userland.bin`.
+### Build the Vik Glass 26.4.2 userland (`firmware/`)
+```sh
+cd firmware/epsilon
+make PLATFORM=n0120 EMBED_EXTRA_DATA=1 EPSILON_VERSION=26.4.2 userland.B.allow3rdparty.elf
+cd ../..
+python3 tools/make_flash_image.py --version 26.4.2 \
+  firmware/epsilon/output/release/n0120/userland.B.allow3rdparty.elf bin/userland.bin
+cd bin && sha256sum kernel.bin userland.bin stage0.bin > SHA256SUMS
+```
 
-More details on how the kernel works: [docs/KERNEL.md](docs/KERNEL.md).
+More details:
+- Kernel architecture & hardware fixes: [docs/KERNEL.md](docs/KERNEL.md)
+- Open-source unlocked bootloader (`VIKBOOT1`): [docs/BOOTLOADER.md](docs/BOOTLOADER.md)
 
 ## Licence
 
-- `kernel/`, `tools/`, scripts: MIT (see [LICENSE](LICENSE)).
-- `bin/userland.bin` is built from [NumWorks Epsilon](https://github.com/numworks/epsilon), licensed
+- `kernel/` (including `stage0.c`), `tools/`, scripts: MIT (see [LICENSE](LICENSE)).
+- `firmware/` and `bin/userland.bin` are based on [NumWorks Epsilon](https://github.com/numworks/epsilon), licensed
   [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): non-commercial use only.
   NumWorks is a trademark of NumWorks SAS; this project is not affiliated with or endorsed by NumWorks.

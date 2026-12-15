@@ -1,0 +1,18 @@
+#include <ion/display.h>
+#include <ion/src/shared/events.h>
+#include <ion/src/shared/events_modifier.h>
+#include <ion/storage/file_system.h>
+#include <ion/usb.h>
+
+namespace Ion {
+
+void Init() {
+  Display::Context::SharedContext.init();
+  Events::SharedModifierState.init();
+  Events::SharedState.init();
+  Storage::FileSystem::sharedFileSystem.init();
+  Storage::FileSystem::sharedFileSystem->restoreCopy();
+  Ion::USB::Data::init();
+}
+
+}  // namespace Ion
