@@ -87,10 +87,39 @@ uint32_t pcbVersion() { return ~PCB_VERSION_WORD; }
 uint32_t compilationFlags() { return 0; }
 uint32_t bootloaderCRC32() { return 0; }
 
-uint32_t random() {
-  while (!(RNG_SR & 1)) {
+/* The hardware RNG can stop answering (seed or clock error, or a clock the bootloader left elsewhere): waiting
+ * for it forever froze every game that asks for a random number. Wait a bounded time, restart it after an error,
+ * and fall back on a software generator so random() always returns. */
+static uint32_t s_softRandom = 0;
+static uint32_t softRandom() {
+  uint32_t x = s_softRandom;
+  if (x == 0) {
+    x = SYST_CVR ^ static_cast<uint32_t>(Timing::millis()) ^ 0x9E3779B9u;
+    if (x == 0) x = 1;
   }
-  return RNG_DR;
+  x ^= x << 13;
+  x ^= x >> 17;
+  x ^= x << 5;
+  s_softRandom = x;
+  return x;
+}
+
+uint32_t random() {
+  for (int attempt = 0; attempt < 2; attempt++) {
+    for (uint32_t i = 0; i < 100000u; i++) {
+      uint32_t sr = RNG_SR;
+      if (sr & ((1u << 2) | (1u << 6) | (1u << 1) | (1u << 5))) break;  // SECS, SEIS, CECS, CEIS
+      if (sr & 1u) {
+        uint32_t v = RNG_DR;
+        if (v != 0) return v ^ softRandom();
+      }
+    }
+    // Restart it: clear the error flags and turn it off and on.
+    RNG_SR = 0;
+    RNG_CR &= ~(1u << 2);
+    RNG_CR |= 1u << 2;
+  }
+  return softRandom();
 }
 
 void serialNumberCopy(char *buffer) {

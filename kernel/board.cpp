@@ -151,6 +151,8 @@ static void configureClockTree() {
   }
   // Select HSI48 for USB without disturbing other kernel clocks (FMC/OCTOSPI).
   RCC_D2CCIP2R = (RCC_D2CCIP2R & ~(3u << 20)) | (3u << 20);
+  // And for the RNG (RNGSEL = 00, HSI48): the bootloader may have left it on another clock.
+  RCC_D2CCIP2R &= ~(3u << 8);
 }
 
 /* ---------------------------------------------------------------- timing
